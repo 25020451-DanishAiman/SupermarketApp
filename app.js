@@ -11,18 +11,21 @@ const storage = multer.diskStorage({
         cb(null, 'public/images'); // Directory to save uploaded files
     },
     filename: (req, file, cb) => {
-        cb(null, file.originalname); 
+        cb(null, file.originalname);
     }
 });
 
 const upload = multer({ storage: storage });
 
 const connection = mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'c237_supermarketdb'
-  });
+    host: 'c237-asyraf-mysql.mysql.database.azure.com',
+    user: 'c237_011',
+    password: 'c237011@2026!',
+    database: 'c237_011_team2_supermarketapp',
+    ssl: { 
+        rejectUnauthorized: false
+     }
+});
 
 connection.connect((err) => {
     if (err) {
@@ -47,7 +50,7 @@ app.use(session({
     resave: false,
     saveUninitialized: true,
     // Session expires after 1 week of inactivity
-    cookie: { maxAge: 1000 * 60 * 60 * 24 * 7 } 
+    cookie: { maxAge: 1000 * 60 * 60 * 24 * 7 }
 }));
 
 app.use(flash());
@@ -79,7 +82,7 @@ const validateRegistration = (req, res, next) => {
     if (!username || !email || !password || !address || !contact || !role) {
         return res.status(400).send('All fields are required.');
     }
-    
+
     if (password.length < 6) {
         req.flash('error', 'Password should be at least 6 or more characters long');
         req.flash('formData', req.body);
@@ -89,15 +92,15 @@ const validateRegistration = (req, res, next) => {
 };
 
 // Define routes
-app.get('/',  (req, res) => {
-    res.render('index', {user: req.session.user} );
+app.get('/', (req, res) => {
+    res.render('index', { user: req.session.user });
 });
 
 app.get('/inventory', checkAuthenticated, checkAdmin, (req, res) => {
     // Fetch data from MySQL
     connection.query('SELECT * FROM products', (error, results) => {
-      if (error) throw error;
-      res.render('inventory', { products: results, user: req.session.user });
+        if (error) throw error;
+        res.render('inventory', { products: results, user: req.session.user });
     });
 });
 
@@ -141,9 +144,9 @@ app.post('/login', (req, res) => {
 
         if (results.length > 0) {
             // Successful login
-            req.session.user = results[0]; 
+            req.session.user = results[0];
             req.flash('success', 'Login successful!');
-            if(req.session.user.role == 'user')
+            if (req.session.user.role == 'user')
                 res.redirect('/shopping');
             else
                 res.redirect('/inventory');
@@ -160,7 +163,7 @@ app.get('/shopping', checkAuthenticated, (req, res) => {
     connection.query('SELECT * FROM products', (error, results) => {
         if (error) throw error;
         res.render('shopping', { user: req.session.user, products: results });
-      });
+    });
 });
 
 app.post('/add-to-cart/:id', checkAuthenticated, (req, res) => {
@@ -210,31 +213,31 @@ app.get('/logout', (req, res) => {
 });
 
 app.get('/product/:id', checkAuthenticated, (req, res) => {
-  // Extract the product ID from the request parameters
-  const productId = req.params.id;
+    // Extract the product ID from the request parameters
+    const productId = req.params.id;
 
-  // Fetch data from MySQL based on the product ID
-  connection.query('SELECT * FROM products WHERE productId = ?', [productId], (error, results) => {
-      if (error) throw error;
+    // Fetch data from MySQL based on the product ID
+    connection.query('SELECT * FROM products WHERE productId = ?', [productId], (error, results) => {
+        if (error) throw error;
 
-      // Check if any product with the given ID was found
-      if (results.length > 0) {
-          // Render HTML page with the product data
-          res.render('product', { product: results[0], user: req.session.user  });
-      } else {
-          // If no product with the given ID was found, render a 404 page or handle it accordingly
-          res.status(404).send('Product not found');
-      }
-  });
+        // Check if any product with the given ID was found
+        if (results.length > 0) {
+            // Render HTML page with the product data
+            res.render('product', { product: results[0], user: req.session.user });
+        } else {
+            // If no product with the given ID was found, render a 404 page or handle it accordingly
+            res.status(404).send('Product not found');
+        }
+    });
 });
 
 app.get('/addProduct', checkAuthenticated, checkAdmin, (req, res) => {
-    res.render('addProduct', {user: req.session.user } ); 
+    res.render('addProduct', { user: req.session.user });
 });
 
-app.post('/addProduct', upload.single('image'),  (req, res) => {
+app.post('/addProduct', upload.single('image'), (req, res) => {
     // Extract product data from the request body
-    const { name, quantity, price} = req.body;
+    const { name, quantity, price } = req.body;
     let image;
     if (req.file) {
         image = req.file.filename; // Save only the filename
@@ -244,7 +247,7 @@ app.post('/addProduct', upload.single('image'),  (req, res) => {
 
     const sql = 'INSERT INTO products (productName, quantity, price, image) VALUES (?, ?, ?, ?)';
     // Insert the new product into the database
-    connection.query(sql , [name, quantity, price, image], (error, results) => {
+    connection.query(sql, [name, quantity, price, image], (error, results) => {
         if (error) {
             // Handle any error that occurs during the database operation
             console.error("Error adding product:", error);
@@ -256,12 +259,12 @@ app.post('/addProduct', upload.single('image'),  (req, res) => {
     });
 });
 
-app.get('/updateProduct/:id',checkAuthenticated, checkAdmin, (req,res) => {
+app.get('/updateProduct/:id', checkAuthenticated, checkAdmin, (req, res) => {
     const productId = req.params.id;
     const sql = 'SELECT * FROM products WHERE productId = ?';
 
     // Fetch data from MySQL based on the product ID
-    connection.query(sql , [productId], (error, results) => {
+    connection.query(sql, [productId], (error, results) => {
         if (error) throw error;
 
         // Check if any product with the given ID was found
@@ -279,10 +282,10 @@ app.post('/updateProduct/:id', upload.single('image'), (req, res) => {
     const productId = req.params.id;
     // Extract product data from the request body
     const { name, quantity, price } = req.body;
-    let image  = req.body.currentImage; //retrieve current image filename
+    let image = req.body.currentImage; //retrieve current image filename
     if (req.file) { //if new image is uploaded
         image = req.file.filename; // set image to be new image filename
-    } 
+    }
 
     const sql = 'UPDATE products SET productName = ? , quantity = ?, price = ?, image =? WHERE productId = ?';
     // Insert the new product into the database
@@ -313,5 +316,7 @@ app.get('/deleteProduct/:id', (req, res) => {
     });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+// Starting the server
+app.listen(3000, () => {
+    console.log(`Server running at http://localhost:3000/`);
+});
